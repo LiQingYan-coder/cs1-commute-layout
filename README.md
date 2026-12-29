@@ -7,7 +7,7 @@
 
 ## English
 
-**Commute Layout 0.1.0** — Read-only in-game panel showing where the city layout makes commutes long: per building, per district, and an overview.
+**Commute Layout 0.1.1** — Read-only in-game panel showing where the city layout makes commutes long: per building, per district, and an overview.
 
 ### 1. Features
 
@@ -35,7 +35,7 @@ Report issues with the game's `output_log.txt`; the mod logs with its own prefix
 
 ## 中文
 
-**通勤布局分析 0.1.0**：只读的游戏内面板，看哪里的布局让通勤变长：按楼、按区、总览三页。
+**通勤布局分析 0.1.1**：只读的游戏内面板，看哪里的布局让通勤变长：按楼、按区、总览三页。
 
 ### 一、功能
 
