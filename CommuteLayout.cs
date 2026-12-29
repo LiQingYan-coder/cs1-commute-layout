@@ -44,7 +44,7 @@ namespace CommuteLayout
 
     public class Mod : LoadingExtensionBase, IUserMod
     {
-        public string Name => "通勤布局分析 CommuteLayout 0.1.0";
+        public string Name => "通勤布局分析 CommuteLayout 0.1.1";
         public string Description => "只读：在游戏里按楼、按区看员工住得多远、附近有没有公交站，并给布局建议。Ctrl+Shift+L 开关面板。";
 
         static Settings s => Settings.I;
@@ -317,18 +317,24 @@ namespace CommuteLayout
         readonly float[] colX = new float[Cells];
         readonly List<UIButton> rowBtn = new List<UIButton>(); readonly List<UILabel[]> rowCells = new List<UILabel[]>();
         readonly List<UIButton> headBtn = new List<UIButton>(); readonly List<UIButton> tabBtn = new List<UIButton>();
-        UILabel title, status, legend; UIButton collapseBtn, closeBtn, sizer; UIDragHandle drag; Sizer resize;
+        UILabel title, status, legend; UIButton collapseBtn, closeBtn, sizer; UIDragHandle drag; Sizer resize; RoundBubble roundBtn;
         int tab, sortCol = 5, page, rows = 18; bool desc = true; float nextRefresh;
         readonly List<string[]> lines = new List<string[]>(); readonly List<ushort> lineB = new List<ushort>(); readonly List<string> lineTip = new List<string>();
 
         public static void Create() { if (inst == null) inst = (Panel)UIView.GetAView().AddUIComponent(typeof(Panel)); }
-        public static void Destroy() { if (inst != null) { UnityEngine.Object.Destroy(inst.gameObject); inst = null; } }
-        public static void Toggle() { if (inst == null) return; inst.isVisible = !inst.isVisible; if (inst.isVisible) inst.Refresh(); }
+        public static void Destroy() { if (inst != null) { if (inst.roundBtn != null) UnityEngine.Object.Destroy(inst.roundBtn.gameObject); UnityEngine.Object.Destroy(inst.gameObject); inst = null; } }
+        public static void Toggle()
+        {
+            if (inst == null) return;
+            if (Settings.I.PanelCollapsed && inst.roundBtn != null) { if (inst.roundBtn.isVisible) inst.roundBtn.isVisible = false; else inst.roundBtn.Apply(inst, true); return; }
+            inst.isVisible = !inst.isVisible; if (inst.isVisible) inst.Refresh();
+        }
         public static void ResetPos()
         {
             if (inst == null) return;
             inst.relativePosition = new Vector3(Settings.I.PanelX, Settings.I.PanelY);
             inst.size = new Vector2(Mathf.Max(700, Settings.I.PanelW), Mathf.Max(300, Settings.I.PanelH));
+            if (inst.roundBtn != null) inst.roundBtn.ResetPos();
             inst.Layout(); inst.ApplyCollapse();
         }
 
@@ -367,6 +373,7 @@ namespace CommuteLayout
             }
             sizer = Sizer.Handle(this); resize = new Sizer(this, sizer, new Vector2(700, 300));
             size = new Vector2(Mathf.Max(700, Settings.I.PanelW), Mathf.Max(300, Settings.I.PanelH));
+            roundBtn = RoundBubble.Create("CommuteLayout", "通", "通勤布局分析（Ctrl+Shift+L）", () => { Settings.I.PanelCollapsed = false; Settings.Save(); ApplyCollapse(); });
             Layout(); ApplyCollapse();
         }
 
@@ -412,6 +419,7 @@ namespace CommuteLayout
             title.text = col ? $"通勤布局：上班 {o.Workers} 人，平均 {o.AvgKm:0.00}km，住得远 {(o.Workers > 0 ? o.Far * 100 / Mathf.Max(1, o.Workers) : 0)}%（Ctrl+Shift+L）"
                              : "通勤布局分析（Ctrl+Shift+L 开关，按住空白处拖动）";
             if (!col) { Layout(); Apply(); }
+            if (roundBtn != null) { roundBtn.SetSummary(title.text); bool shown = isVisible || roundBtn.isVisible; roundBtn.isVisible = false; if (shown) roundBtn.Apply(this, col); }   // 折叠 = 只剩小圆圈
         }
 
         void Refresh()
